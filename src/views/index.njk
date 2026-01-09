@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dracula">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+  <link href="/css/styles.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Space Grotesk', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen bg-base-200 transition-colors duration-300">
+  
+  <!-- Navbar -->
+  <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50 backdrop-blur-md bg-opacity-90">
+    <div class="flex-1">
+      <a class="btn btn-ghost text-xl gap-2">
+        <span class="text-2xl">💎</span>
+        <span class="font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+          Minesweeper Deluxe
+        </span>
+      </a>
+    </div>
+    <div class="flex-none gap-2">
+      <!-- Theme Dropdown -->
+      <div class="dropdown dropdown-end">
+        <div tabindex="0" role="button" class="btn btn-ghost gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          <span class="hidden sm:inline">Theme</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+        <ul tabindex="0" class="dropdown-content z-[1] p-2 shadow-2xl bg-base-200 rounded-box w-52 max-h-80 overflow-y-auto">
+          {% for theme in themes %}
+          <li>
+            <button class="theme-btn w-full justify-start gap-2" data-theme="{{ theme }}" onclick="setTheme('{{ theme }}')">
+              <span class="badge badge-sm" style="background: hsl(var(--p)); border: none;"></span>
+              {{ theme }}
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      
+      <!-- Sound Toggle -->
+      <button id="soundToggle" class="btn btn-ghost btn-circle" title="Toggle Sound">
+        <span id="soundIcon">🔊</span>
+      </button>
+      
+      <!-- High Scores -->
+      <button class="btn btn-ghost btn-circle" onclick="showScores()" title="High Scores">
+        🏆
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container mx-auto px-4 py-8">
+    
+    <!-- Game Stats Bar -->
+    <div class="flex flex-wrap justify-center items-center gap-4 mb-6">
+      <!-- Mine Counter -->
+      <div class="glass-card p-4 flex items-center gap-3">
+        <span class="text-2xl">💣</span>
+        <span id="mineCount" class="stat-display">000</span>
+      </div>
+      
+      <!-- New Game Button -->
+      <button id="newGameBtn" class="btn btn-lg btn-primary gap-2 glow-primary">
+        <span id="gameEmoji" class="text-2xl">😊</span>
+        <span class="hidden sm:inline">New Game</span>
+      </button>
+      
+      <!-- Timer -->
+      <div class="glass-card p-4 flex items-center gap-3">
+        <span class="text-2xl">⏱️</span>
+        <span id="timer" class="stat-display">000</span>
+      </div>
+    </div>
+
+    <!-- Difficulty Selection -->
+    <div class="flex flex-wrap justify-center gap-2 mb-6">
+      {% for diff in difficulties %}
+      <button 
+        class="btn btn-sm {% if diff.name == 'Beginner' %}btn-primary{% else %}btn-outline{% endif %} difficulty-btn"
+        data-rows="{{ diff.rows }}"
+        data-cols="{{ diff.cols }}"
+        data-mines="{{ diff.mines }}"
+        data-name="{{ diff.name }}"
+      >
+        {{ diff.emoji }} {{ diff.name }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Custom Difficulty Modal Trigger -->
+    <div id="customSettings" class="hidden justify-center mb-6">
+      <div class="glass-card p-4 flex flex-wrap gap-4 items-end">
+        <div class="form-control">
+          <label class="label"><span class="label-text">Rows</span></label>
+          <input type="number" id="customRows" class="input input-bordered w-20" min="5" max="30" value="10">
+        </div>
+        <div class="form-control">
+          <label class="label"><span class="label-text">Cols</span></label>
+          <input type="number" id="customCols" class="input input-bordered w-20" min="5" max="50" value="10">
+        </div>
+        <div class="form-control">
+          <label class="label"><span class="label-text">Mines</span></label>
+          <input type="number" id="customMines" class="input input-bordered w-20" min="1" max="500" value="15">
+        </div>
+        <button class="btn btn-primary" onclick="applyCustomSettings()">Apply</button>
+      </div>
+    </div>
+
+    <!-- Game Board Container -->
+    <div class="flex justify-center mb-8 overflow-x-auto py-4">
+      <div id="gameBoard" class="game-board">
+        <!-- Board will be generated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- Game Info -->
+    <div class="flex flex-wrap justify-center gap-4 text-sm opacity-70">
+      <div class="badge badge-lg gap-2">
+        <span>🖱️ Left Click</span> Reveal
+      </div>
+      <div class="badge badge-lg gap-2">
+        <span>🖱️ Right Click</span> Flag
+      </div>
+      <div class="badge badge-lg gap-2">
+        <span>🖱️ Middle Click</span> Chord
+      </div>
+    </div>
+
+  </main>
+
+  <!-- High Scores Modal -->
+  <dialog id="scoresModal" class="modal">
+    <div class="modal-box glass-card">
+      <h3 class="font-bold text-lg flex items-center gap-2">
+        <span>🏆</span> High Scores
+      </h3>
+      <div class="py-4">
+        <div class="tabs tabs-boxed mb-4">
+          <a class="tab tab-active" data-tab="beginner">🌱 Beginner</a>
+          <a class="tab" data-tab="intermediate">🌿 Intermediate</a>
+          <a class="tab" data-tab="expert">🌳 Expert</a>
+        </div>
+        <div id="scoresList" class="space-y-2">
+          <!-- Scores will be loaded dynamically -->
+        </div>
+      </div>
+      <div class="modal-action">
+        <button class="btn btn-error btn-sm" onclick="clearScores()">Clear All</button>
+        <form method="dialog">
+          <button class="btn">Close</button>
+        </form>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>close</button>
+    </form>
+  </dialog>
+
+  <!-- Victory Modal -->
+  <dialog id="victoryModal" class="modal">
+    <div class="modal-box glass-card text-center">
+      <div class="text-6xl mb-4">🎉</div>
+      <h3 class="font-bold text-2xl text-success">You Won!</h3>
+      <p class="py-4">
+        <span class="text-4xl font-mono font-bold" id="victoryTime">00:00</span>
+      </p>
+      <div id="newHighScore" class="hidden">
+        <div class="badge badge-success badge-lg gap-2 mb-4">
+          <span>🏆</span> New High Score!
+        </div>
+      </div>
+      <div class="modal-action justify-center">
+        <button class="btn btn-primary btn-lg gap-2" onclick="newGame()">
+          <span>🔄</span> Play Again
+        </button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>close</button>
+    </form>
+  </dialog>
+
+  <!-- Game Over Modal -->
+  <dialog id="gameOverModal" class="modal">
+    <div class="modal-box glass-card text-center">
+      <div class="text-6xl mb-4">💥</div>
+      <h3 class="font-bold text-2xl text-error">Game Over!</h3>
+      <p class="py-4 opacity-70">You hit a mine!</p>
+      <div class="modal-action justify-center">
+        <button class="btn btn-primary btn-lg gap-2" onclick="newGame()">
+          <span>🔄</span> Try Again
+        </button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>close</button>
+    </form>
+  </dialog>
+
+  <!-- Footer -->
+  <footer class="footer footer-center p-4 bg-base-100 text-base-content mt-auto">
+    <div class="flex items-center gap-2 opacity-60">
+      <span>Made with</span>
+      <span class="text-error animate-pulse">❤️</span>
+      <span>using Express, Nunjucks, Tailwind & DaisyUI</span>
+    </div>
+  </footer>
+
+  <!-- Game Scripts -->
+  <script src="/js/sounds.js"></script>
+  <script src="/js/game.js"></script>
+  <script>
+    // Theme management
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('minesweeper-theme', theme);
+      
+      // Update active state
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('btn-primary', btn.dataset.theme === theme);
+        btn.classList.toggle('btn-ghost', btn.dataset.theme !== theme);
+      });
+    }
+    
+    // Load saved theme
+    const savedTheme = localStorage.getItem('minesweeper-theme') || 'dracula';
+    setTheme(savedTheme);
+  </script>
+</body>
+</html>
